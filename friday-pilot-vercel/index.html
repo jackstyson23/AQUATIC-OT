@@ -1993,13 +1993,13 @@ function viewLegal(){
    legalOpenState/state.legal.checks) — no new backend section needed. */
 
 var SPLIT_MODEL_STEPS = [
+  {id:"split_askbk", text:"Ask Beach Kids whether dropping to a 2-day/week schedule (e.g. Tue/Wed only) is possible — this is the real first move, and pay may not scale exactly linearly (ask about benefits/eligibility too)."},
   {id:"split_noncompete", text:"Check the Beach Kids employment contract for a non-compete or client-solicitation clause before leaning on any of those referral relationships."},
-  {id:"split_pickdays", text:"Pick 1–2 weekdays (not Friday) to test as in-home days."},
   {id:"split_rate", text:"Set an in-home session rate + mileage policy (the Service Agreement draft in the Legal & Launch Kit already has fields for this)."},
   {id:"split_candidates", text:"Identify first in-home candidates: current aquatic families who’d want a home follow-up / parent-coaching visit."},
   {id:"split_warmask", text:"Ask 2–3 warm contacts (past colleagues, pediatricians, families) for a referral — not cold marketing yet."},
   {id:"split_small", text:"Start with 2–3 in-home clients only, not a full day — same soft-launch logic as the Friday pilot."},
-  {id:"split_revisit", text:"Revisit after ~60–90 days: is in-home paying for itself before adding more days?"}
+  {id:"split_revisit", text:"Revisit after ~60–90 days: is in-home paying for itself before adding Thursday as a 2nd in-home day?"}
 ];
 
 function splitIdeaHtml(){
@@ -2098,7 +2098,31 @@ function splitPlaybookHtml(){
 function splitStepsHtml(){
   var done = legalStepsDone(SPLIT_MODEL_STEPS);
   var badge = '<span class="pill '+(done===SPLIT_MODEL_STEPS.length?"complete":done?"progress":"notstarted")+'" style="flex:none;margin-right:10px">'+done+' / '+SPLIT_MODEL_STEPS.length+'</span>';
-  return legalCollapseCard("splitSteps","5","Steps to try this","Small, reversible first moves — not a commitment to the whole model yet.",badge,
+
+  var f = state.financial || FIN_DEFAULTS;
+  var perDay = f.sessionsPerFriday || 3;
+  var bkHalfWeekly = ((f.beachKidsComp||0) / 52) / 2;
+  var monIncome = perDay * f.inHomeRate;
+  var friNet = (perDay * f.sessionPrice) - f.poolCostPerDay;
+  var blendedWeekly = bkHalfWeekly + monIncome + friNet;
+  var fullBkWeekly = (f.beachKidsComp||0) / 52;
+
+  return legalCollapseCard("splitSteps","5","Steps to try this","An honest first move, not a commitment to the whole model yet.",badge,
+    '<div class="prose" style="margin-top:10px">'+
+      '<p><b>An honest first move:</b> keep Friday exactly as planned (aquatic pool — already her free day from Beach Kids). Use <b>Monday</b> to start building in-home clients. Keep <b>Tue/Wed</b> at Beach Kids, reduced from 4 days to 2. Leave <b>Thursday</b> flexible — a buffer/admin day now, a candidate for a 2nd in-home day later once Monday\'s caseload is solid.</p>'+
+      '<div class="card" style="background:var(--surface-alt);margin:14px 0">'+
+        '<h3 class="section-title" style="font-size:14px">Estimated blended weekly income (transition phase)</h3>'+
+        '<div class="stack" style="gap:8px;margin-top:10px">'+
+          statLine("Beach Kids — Tue/Wed only (est., half of full-time)", money(bkHalfWeekly,true))+
+          statLine("Monday — in-home (est.)", money(monIncome,true))+
+          statLine("Friday — aquatic, net of pool cost (est.)", money(friNet,true))+
+          '<div style="border-top:1px solid var(--border-soft);margin:4px 0"></div>'+
+          statLine("Estimated blended weekly total", money(blendedWeekly,true))+
+          statLine("vs. current Beach Kids full-time (40 hrs)", money(fullBkWeekly,true))+
+        '</div>'+
+        '<p class="helptext" style="margin-top:10px">Uses the same inputs as the calculator above. The big unknown is whether Beach Kids actually offers a 2-day/week arrangement — that\'s the real first conversation, not a guarantee.</p>'+
+      '</div>'+
+    '</div>'+
     legalStepList(SPLIT_MODEL_STEPS)+
     legalNotesBlock("splitmodel_general","In-Home + Aquatic Split")
   );
