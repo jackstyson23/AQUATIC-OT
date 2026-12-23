@@ -739,7 +739,7 @@ var NAV = [
   ["overview","OV","Overview"],["roadmap","RM","16-Week Roadmap"],["pool","PL","Pool Log"],
   ["demand","DL","Demand Validation"],["referrals","RN","Referral Network"],["financial","FF","Financial Forecast"],
   ["grid","GG","Growth Scenario Grid"],["stages","GS","Growth Stages"],["exit","ET","Exit Threshold"],
-  ["legal","LK","Legal & Launch Kit"],["notes","NT","Notes"]
+  ["legal","LK","Legal & Launch Kit"],["splitmodel","SM","In-Home + Aquatic Split"],["notes","NT","Notes"]
 ];
 
 function renderNav(){
@@ -1983,6 +1983,118 @@ function viewLegal(){
   '</div>';
 }
 
+/* ============================== VIEW: SPLIT MODEL ============================== */
+/* Brainstorm sketch, not a committed plan — splitting the week between
+   in-home (no facility cost/risk) and aquatic pool days (the passion,
+   the differentiator), instead of betting the whole business on pool
+   access. Reuses the exact same collapsible-card + checklist pattern as
+   the Legal & Launch Kit page (legalCollapseCard/legalStepList/
+   legalOpenState/state.legal.checks) — no new backend section needed. */
+
+var SPLIT_MODEL_STEPS = [
+  {id:"split_noncompete", text:"Check the Beach Kids employment contract for a non-compete or client-solicitation clause before leaning on any of those referral relationships."},
+  {id:"split_pickdays", text:"Pick 1–2 weekdays (not Friday) to test as in-home days."},
+  {id:"split_rate", text:"Set an in-home session rate + mileage policy (the Service Agreement draft in the Legal & Launch Kit already has fields for this)."},
+  {id:"split_candidates", text:"Identify first in-home candidates: current aquatic families who’d want a home follow-up / parent-coaching visit."},
+  {id:"split_warmask", text:"Ask 2–3 warm contacts (past colleagues, pediatricians, families) for a referral — not cold marketing yet."},
+  {id:"split_small", text:"Start with 2–3 in-home clients only, not a full day — same soft-launch logic as the Friday pilot."},
+  {id:"split_revisit", text:"Revisit after ~60–90 days: is in-home paying for itself before adding more days?"}
+];
+
+function splitIdeaHtml(){
+  return legalCollapseCard("splitIdea","1","The idea","Don’t make the whole business depend on pool access.",'',
+    '<div class="prose" style="margin-top:10px">'+
+      '<p>Right now the plan is pool-only: if a kid cancels, the pool rental is still owed. That’s the scariest part.</p>'+
+      '<p>Instead: split the week. Most days are <b>in-home</b> — no facility, no rent, no risk. Keep <b>one day</b> (Friday) for <b>aquatic</b> — the part that’s the actual passion and what makes this different from any other pediatric OT.</p>'+
+      '<p>In-home sessions cost almost nothing to run (her time + gas). The aquatic day is still the signature offering, it just isn’t 100% of the risk anymore.</p>'+
+    '</div>'
+  );
+}
+
+function splitWeekHtml(){
+  var rows = [
+    ["Mon","In-home","3", "$480", "~$0 facility", "$480"],
+    ["Tue","In-home","3", "$480", "~$0 facility", "$480"],
+    ["Wed","Off / admin","—","—","—","$0"],
+    ["Thu","In-home","3", "$480", "~$0 facility", "$480"],
+    ["Fri","Aquatic pool","3", "$480", "−$180 pool rental", "$300"]
+  ];
+  var body = rows.map(function(r){
+    return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="mono tnum">'+r[2]+'</td><td class="mono tnum">'+r[3]+'</td><td class="mono tnum">'+r[4]+'</td><td class="mono tnum"><b>'+r[5]+'</b></td></tr>';
+  }).join("");
+  return legalCollapseCard("splitWeek","2","Sample week (illustrative)","A 4-day week, same as Beach Kids — just way fewer hours per day.",'',
+    '<div class="prose" style="margin-top:10px">'+
+      '<p class="helptext">Rough numbers only, using the $160/session and $45/hr pool-rental figures already in the Financial Forecast tab — not a forecast, and it assumes the schedule is actually full (the hard part, covered in the next card).</p>'+
+      '<div class="table-scroll"><table class="datatable"><thead><tr><th>Day</th><th>Activity</th><th>Sessions</th><th>Revenue</th><th>Cost</th><th>Net</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+      '<p style="margin-top:12px"><b>Est. weekly net: ~$1,740</b> for ~17 hrs of client-facing work across 4 days.<br>'+
+      '<b>Beach Kids: ~$1,750/week</b> gross-equivalent ($91k ÷ 52 weeks) for 40 hrs across 4 days (10-hr days).</p>'+
+      '<p class="helptext">Similar weekly pay, less than half the hours — <i>if</i> the caseload fills. Doesn’t include taxes, mileage, insurance, or ramp-up time. Plug real numbers into the Financial Forecast tab once this feels right.</p>'+
+    '</div>'
+  );
+}
+
+function splitRealityHtml(){
+  return legalCollapseCard("splitReality","3","Is this realistic?","The honest answer on whether families would pay her for in-home vs. an established agency.",'',
+    '<div class="prose" style="margin-top:10px">'+
+      '<p><b>Cold and generic, this is hard.</b> A brand-new, unknown in-home OT competing against established agencies that already take insurance — that’s a tough sell from zero.</p>'+
+      '<p><b>But that’s not actually the realistic version of this.</b> Two much easier paths:</p>'+
+      '<ul>'+
+        '<li><b>Extend trust she already has.</b> Offer in-home follow-up / parent-coaching visits to families <i>already</i> paying her for aquatic sessions. No new-client trust to build — they already know and like her.</li>'+
+        '<li><b>Use the warm network, not cold ads.</b> Years at Beach Kids = real relationships with pediatricians, colleagues, and families. That network is worth more than any directory listing when starting out.</li>'+
+      '</ul>'+
+      '<p>The aquatic niche is what makes her valuable — plain in-home OT competing head-on with big agencies is the hard version of this. Leaning on the niche + warm relationships is the realistic version.</p>'+
+    '</div>'
+  );
+}
+
+function splitPlaybookHtml(){
+  return legalCollapseCard("splitPlaybook","4","How solo therapists actually do this","The same playbook MFTs and other solo therapists use when they go independent — this already matches most of the 16-Week Roadmap.",'',
+    '<div class="prose" style="margin-top:10px">'+
+      '<ol>'+
+        '<li><b>Start part-time, keep the steady paycheck.</b> Most therapists keep agency work until private income covers personal expenses — first paying client typically takes 60 days to 6 months; full transition 3–6 months.</li>'+
+        '<li><b>Start small on purpose.</b> 2–3 clients first, not a full caseload — leaves room to build billing/scheduling systems before scaling.</li>'+
+        '<li><b>Use flexible, by-the-hour space — not a lease.</b> Exactly the pool-rental-by-the-hour plan already in place here.</li>'+
+        '<li><b>Lean on the warm network first.</b> Past colleagues, clients, referral partners — before any public marketing.</li>'+
+        '<li><b>Get discoverable once ready.</b> For MFTs that’s a Psychology Today profile; for her it’s the Week 9 plan (Google Business, local parent groups, referral network).</li>'+
+      '</ol>'+
+      legalDisclaimer("Check the Beach Kids contract for a non-compete / client-solicitation clause before leaning on those relationships — real legal tripwire, worth a quick lawyer check.")+
+      '<div class="wrap-gap" style="margin-top:10px">'+extLinkBtn("https://therapyhivenyc.com/faq/transition-from-agency-work-to-private-practice/","How therapists transition from agency to private practice")+extLinkBtn("https://growtherapy.com/blog/build-full-caseload/","How long it takes to build a full caseload")+'</div>'+
+    '</div>'
+  );
+}
+
+function splitStepsHtml(){
+  var done = legalStepsDone(SPLIT_MODEL_STEPS);
+  var badge = '<span class="pill '+(done===SPLIT_MODEL_STEPS.length?"complete":done?"progress":"notstarted")+'" style="flex:none;margin-right:10px">'+done+' / '+SPLIT_MODEL_STEPS.length+'</span>';
+  return legalCollapseCard("splitSteps","5","Steps to try this","Small, reversible first moves — not a commitment to the whole model yet.",badge,
+    legalStepList(SPLIT_MODEL_STEPS)+
+    legalNotesBlock("splitmodel_general","In-Home + Aquatic Split")
+  );
+}
+
+function viewSplitModel(){
+  var totalSteps = SPLIT_MODEL_STEPS.length;
+  var doneSteps = legalStepsDone(SPLIT_MODEL_STEPS);
+  return '' +
+  '<div class="view-head">'+
+    '<div class="flex-between">'+
+      '<div>'+
+        '<div class="view-eyebrow">Brainstorm — not a committed plan</div>'+
+        '<h1 class="view-title">In-Home + Aquatic Split</h1>'+
+      '</div>'+
+      '<span class="pill '+(doneSteps===totalSteps?"complete":doneSteps?"progress":"notstarted")+'" style="flex:none;font-size:13px;padding:6px 14px">'+doneSteps+' / '+totalSteps+' steps done</span>'+
+    '</div>'+
+    '<p class="view-sub">A sketch of splitting the week between low-risk in-home days and one aquatic pool day — so the business isn’t 100% dependent on finding and paying for pool space. Work less, keep the passion, lower the risk.</p>'+
+  '</div>'+
+  '<div class="stack" style="gap:12px">'+
+    splitIdeaHtml()+
+    splitWeekHtml()+
+    splitRealityHtml()+
+    splitPlaybookHtml()+
+    splitStepsHtml()+
+  '</div>';
+}
+
 /* ============================== VIEW: NOTES ============================== */
 
 function noteComposer(){
@@ -2048,7 +2160,7 @@ function viewNotes(){
 var VIEWS = {
   overview: viewOverview, roadmap: viewRoadmap, pool: viewPool, demand: viewDemand,
   referrals: viewReferrals, financial: viewFinancial, grid: viewGrid, stages: viewStages,
-  exit: viewExit, legal: viewLegal, notes: viewNotes
+  exit: viewExit, legal: viewLegal, splitmodel: viewSplitModel, notes: viewNotes
 };
 
 var typingGuard = false;
