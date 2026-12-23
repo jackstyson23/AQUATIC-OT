@@ -2026,15 +2026,26 @@ function splitWeekHtml(){
   var beachKidsWeekly = (f.beachKidsComp||0) / 52;
   var YEARS_WEEKS = 48;
 
+  // Hours/day — NOT flat guesses, scales with the sessions toggle above.
+  // In-home: each kid is a separate house, so clinical time AND drive time
+  // both scale per session (1 hr clinical + driveHours travel, each kid).
+  // Aquatic: the pool block is rented for a fixed poolHours regardless of
+  // how many kids fit inside it, so the day's hours don't grow with
+  // sessions/day the way in-home's do — only one drive to one location.
+  // Both add one adminHours block per day. Reuses the same adminHours/
+  // driveHours/poolHours fields as the Financial Forecast tab.
+  var inHomeHoursPerDay = perDay * (1 + f.driveHours) + f.adminHours;
+  var aquaticHoursPerDay = f.poolHours + f.driveHours + f.adminHours;
+
   // Scenario A: 3 in-home days + 1 aquatic day (the split model)
   var aInHome = 3 * perDay * inHomeRate;
   var aAquatic = (perDay * aquaticRate) - poolHourlyCost;
   var aWeekly = aInHome + aAquatic;
-  var aHours = 3*4 + 5; // ~4hrs/in-home day, ~5hrs for the pool day (incl. the booked block)
+  var aHours = 3*inHomeHoursPerDay + aquaticHoursPerDay;
 
   // Scenario B: 4 aquatic days, no in-home
   var bWeekly = 4 * ((perDay * aquaticRate) - poolHourlyCost);
-  var bHours = 4*5;
+  var bHours = 4*aquaticHoursPerDay;
 
   // Scenario C: Beach Kids, 40 hrs
   var cWeekly = beachKidsWeekly;
@@ -2049,7 +2060,7 @@ function splitWeekHtml(){
       '<div class="stat-label">'+esc(label)+'</div>'+
       '<div class="stat-value tnum">'+money(weekly)+'<span style="font-size:12px;color:var(--text-muted);font-weight:500">/wk</span></div>'+
       '<div class="stat-note tnum">'+money(weekly*YEARS_WEEKS)+'/yr <span style="opacity:.7">(est., '+YEARS_WEEKS+' wks worked)</span></div>'+
-      '<div class="stat-note">~'+hours+' hrs/week'+(sub?' · '+sub:'')+'</div>'+
+      '<div class="stat-note">~'+num(hours,1)+' hrs/week'+(sub?' · '+sub:'')+'</div>'+
     '</div>';
   }
 
@@ -2070,7 +2081,7 @@ function splitWeekHtml(){
         scenarioTile("4 aquatic days", bWeekly, bHours, "all-pool model")+
         scenarioTile("Beach Kids (40 hrs)", cWeekly, cHours, "current job")+
       '</div>'+
-      '<p class="helptext" style="margin-top:12px">Doesn’t include taxes, mileage, insurance, or ramp-up time — this is a quick what-if, not a forecast.</p>'+
+      '<p class="helptext" style="margin-top:12px">Hours now scale with sessions/day — reusing Financial Forecast\'s admin/drive-time fields: in-home hours grow per kid (separate house each time), aquatic hours are capped by the rented pool block regardless of how many kids fit in it. Doesn’t include taxes, mileage $ cost, insurance, or ramp-up time — this is a quick what-if, not a forecast.</p>'+
     '</div>'
   );
 }
