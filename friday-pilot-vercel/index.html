@@ -2068,11 +2068,13 @@ function splitWeekHtml(){
     SPLIT_EXPENSE_PRESETS.map(function(p,i){ return '<option value="'+i+'"'+(i===splitExpenseLevel?" selected":"")+'>'+esc(p.label)+'</option>'; }).join("")+
   '</select>';
 
-  function scenarioTile(label, weekly, hours, sub){
+  function scenarioTile(label, weekly, hours, sub, yearlyOverride, yearlyNote){
+    var yearly = yearlyOverride!=null ? yearlyOverride : weekly*YEARS_WEEKS;
+    var note = yearlyNote || ('est., '+YEARS_WEEKS+' wks worked');
     return '<div class="stat-tile">'+
       '<div class="stat-label">'+esc(label)+'</div>'+
       '<div class="stat-value tnum">'+money(weekly)+'<span style="font-size:12px;color:var(--text-muted);font-weight:500">/wk</span></div>'+
-      '<div class="stat-note tnum">'+money(weekly*YEARS_WEEKS)+'/yr <span style="opacity:.7">(est., '+YEARS_WEEKS+' wks worked)</span></div>'+
+      '<div class="stat-note tnum">'+money(yearly)+'/yr <span style="opacity:.7">('+esc(note)+')</span></div>'+
       '<div class="stat-note">~'+num(hours,1)+' hrs/week'+(sub?' · '+sub:'')+'</div>'+
     '</div>';
   }
@@ -2092,7 +2094,7 @@ function splitWeekHtml(){
       '<div class="grid-3" style="margin-top:14px">'+
         scenarioTile("3 in-home + 1 aquatic", aWeekly, aHours, "the split model, net of expenses")+
         scenarioTile("4 aquatic days", bWeekly, bHours, "all-pool model, net of expenses")+
-        scenarioTile("Beach Kids (40 hrs)", cWeekly, cHours, "current job, gross")+
+        scenarioTile("Beach Kids (40 hrs)", cWeekly, cHours, "current job, gross", f.beachKidsComp||0, "actual salary, 52 wks")+
       '</div>'+
       '<p class="helptext" style="margin-top:12px">Both business scenarios are shown net of the blanket expense picked above — a semi-real number, not a full forecast. Beach Kids is left as gross pay since it\'s a job, not a business, with no comparable expenses to deduct. Doesn’t include taxes, mileage $ cost, or ramp-up time.</p>'+
     '</div>'
