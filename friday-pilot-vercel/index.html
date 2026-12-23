@@ -2022,30 +2022,23 @@ function splitWeekHtml(){
   var perDay = f.sessionsPerFriday || 3;
   var inHomeRate = f.inHomeRate;
   var aquaticRate = f.sessionPrice;
-  var poolHourlyCost = f.poolRate * f.poolHours;
   var beachKidsWeekly = (f.beachKidsComp||0) / 52;
   var YEARS_WEEKS = 48;
 
-  // Hours/day — NOT flat guesses, scales with the sessions toggle above.
-  // In-home: each kid is a separate house, so clinical time AND drive time
-  // both scale per session (1 hr clinical + driveHours travel, each kid).
-  // Aquatic: the pool block is rented for a fixed poolHours regardless of
-  // how many kids fit inside it, so the day's hours don't grow with
-  // sessions/day the way in-home's do — only one drive to one location.
-  // Both add one adminHours block per day. Reuses the same adminHours/
-  // driveHours/poolHours fields as the Financial Forecast tab.
-  var inHomeHoursPerDay = perDay * (1 + f.driveHours) + f.adminHours;
-  var aquaticHoursPerDay = f.poolHours + f.driveHours + f.adminHours;
+  // Simplified on purpose: no admin/drive time. 1 kid seen = 1 hour worked,
+  // full stop. Pool hours booked/day = kids seen that day (not a separate
+  // input), so pool cost per day = poolRate x perDay.
+  var poolCostPerDay = f.poolRate * perDay;
 
   // Scenario A: 3 in-home days + 1 aquatic day (the split model)
   var aInHome = 3 * perDay * inHomeRate;
-  var aAquatic = (perDay * aquaticRate) - poolHourlyCost;
+  var aAquatic = (perDay * aquaticRate) - poolCostPerDay;
   var aWeekly = aInHome + aAquatic;
-  var aHours = 3*inHomeHoursPerDay + aquaticHoursPerDay;
+  var aHours = 4 * perDay; // 4 working days, perDay kids each = hours
 
   // Scenario B: 4 aquatic days, no in-home
-  var bWeekly = 4 * ((perDay * aquaticRate) - poolHourlyCost);
-  var bHours = 4*aquaticHoursPerDay;
+  var bWeekly = 4 * ((perDay * aquaticRate) - poolCostPerDay);
+  var bHours = 4 * perDay;
 
   // Scenario C: Beach Kids, 40 hrs
   var cWeekly = beachKidsWeekly;
@@ -2066,22 +2059,21 @@ function splitWeekHtml(){
 
   return legalCollapseCard("splitWeek","2","Sample week — live calculator","Compare 3 in-home + 1 aquatic, vs. 4 aquatic days, vs. Beach Kids — change the numbers below and it recalculates.",'',
     '<div class="prose" style="margin-top:10px">'+
-      '<p class="helptext">Assumes a full schedule — the hard part, covered in the next card. Pool/aquatic rate and pool rate/hours are shared with the Financial Forecast tab; in-home rate is a new, calculator-only field.</p>'+
+      '<p class="helptext">Kept simple on purpose: no admin or drive time — 1 kid seen = 1 hour worked. Pool hours booked/day = kids seen that day. Pool/aquatic rate is shared with the Financial Forecast tab; in-home rate is a new, calculator-only field.</p>'+
       '<div class="grid-3" style="margin:14px 0">'+
         '<div><label class="field-label">Sessions (kids) / day</label><div class="segmented">'+sessionsPicker+'</div></div>'+
         splitWeekCalcInput("inHomeRate","In-home rate ($/session)", inHomeRate)+
         splitWeekCalcInput("sessionPrice","Pool/aquatic rate ($/session)", aquaticRate)+
       '</div>'+
-      '<div class="grid-2" style="margin-bottom:14px">'+
+      '<div style="max-width:220px;margin-bottom:14px">'+
         splitWeekCalcInput("poolRate","Pool rental cost ($/hour)", f.poolRate)+
-        splitWeekCalcInput("poolHours","Pool hours booked / day", f.poolHours)+
       '</div>'+
       '<div class="grid-3" style="margin-top:14px">'+
         scenarioTile("3 in-home + 1 aquatic", aWeekly, aHours, "the split model")+
         scenarioTile("4 aquatic days", bWeekly, bHours, "all-pool model")+
         scenarioTile("Beach Kids (40 hrs)", cWeekly, cHours, "current job")+
       '</div>'+
-      '<p class="helptext" style="margin-top:12px">Hours now scale with sessions/day — reusing Financial Forecast\'s admin/drive-time fields: in-home hours grow per kid (separate house each time), aquatic hours are capped by the rented pool block regardless of how many kids fit in it. Doesn’t include taxes, mileage $ cost, insurance, or ramp-up time — this is a quick what-if, not a forecast.</p>'+
+      '<p class="helptext" style="margin-top:12px">Both the split model and all-aquatic show the same hours/week on purpose — this simplified version doesn\'t yet credit pool sessions for bundling multiple kids into one time block. Doesn’t include taxes, mileage $ cost, insurance, or ramp-up time — this is a quick what-if, not a forecast.</p>'+
     '</div>'
   );
 }
@@ -2122,10 +2114,10 @@ function splitStepsHtml(){
 
   var f = state.financial || FIN_DEFAULTS;
   var perDay = f.sessionsPerFriday || 3;
-  var poolHourlyCost = f.poolRate * f.poolHours;
+  var poolCostPerDay = f.poolRate * perDay; // pool hours booked = kids seen that day
   var bkHalfWeekly = ((f.beachKidsComp||0) / 52) / 2;
   var monIncome = perDay * f.inHomeRate;
-  var friNet = (perDay * f.sessionPrice) - poolHourlyCost;
+  var friNet = (perDay * f.sessionPrice) - poolCostPerDay;
   var blendedWeekly = bkHalfWeekly + monIncome + friNet;
   var fullBkWeekly = (f.beachKidsComp||0) / 52;
   var YEARS_WEEKS = 48;
