@@ -1032,6 +1032,17 @@ function entryFooter(e){
 }
 var editingEntry = null; // {kind, id} of the entry currently being edited, or null
 var legalOpenState = {ein:true}; // which Legal & Launch Kit cards/docs are expanded (UI-only, not synced)
+// Blanket weekly overhead presets for the Split Model's two business
+// scenarios (not Beach Kids) — ephemeral UI pick, not synced, same pattern
+// as gridPrimaryMetric. Rough figures based on the insurance/software/
+// supplies monthly totals already in Financial Forecast (~$105/mo = ~$24/wk).
+var SPLIT_EXPENSE_PRESETS = [
+  {label:"None ($0/wk)", weekly:0},
+  {label:"Low (~$25/wk — insurance + EHR + supplies)", weekly:25},
+  {label:"Medium (~$50/wk — + misc overhead)", weekly:50},
+  {label:"High (~$100/wk — + payroll service, buffer)", weekly:100}
+];
+var splitExpenseLevel = 0;
 function entryEditFormHtml(kind, e){
   return '<div class="log-entry" style="border-color:var(--accent);border-width:1.5px">'+
     fieldsFor(kind, "e_"+e.id+"_", e)+
@@ -2033,12 +2044,18 @@ function splitWeekHtml(){
   // Scenario A: 3 in-home days + 1 aquatic day (the split model)
   var aInHome = 3 * perDay * inHomeRate;
   var aAquatic = (perDay * aquaticRate) - poolCostPerDay;
-  var aWeekly = aInHome + aAquatic;
+  var aWeeklyGross = aInHome + aAquatic;
   var aHours = 4 * perDay; // 4 working days, perDay kids each = hours
 
   // Scenario B: 4 aquatic days, no in-home
-  var bWeekly = 4 * ((perDay * aquaticRate) - poolCostPerDay);
+  var bWeeklyGross = 4 * ((perDay * aquaticRate) - poolCostPerDay);
   var bHours = 4 * perDay;
+
+  // Blanket weekly overhead — only applies to the two business scenarios
+  // (A and B). Beach Kids is a job, not a business, so no deduction there.
+  var expenseWeekly = SPLIT_EXPENSE_PRESETS[splitExpenseLevel].weekly;
+  var aWeekly = aWeeklyGross - expenseWeekly;
+  var bWeekly = bWeeklyGross - expenseWeekly;
 
   // Scenario C: Beach Kids, 40 hrs
   var cWeekly = beachKidsWeekly;
@@ -2047,6 +2064,9 @@ function splitWeekHtml(){
   var sessionsPicker = [1,2,3,4,5,6].map(function(n){
     return '<button data-action="sessionsPicker" data-value="'+n+'" class="'+(perDay===n?"active":"")+'">'+n+'</button>';
   }).join("");
+  var expensePicker = '<select class="field editable" data-action="splitExpenseLevel">'+
+    SPLIT_EXPENSE_PRESETS.map(function(p,i){ return '<option value="'+i+'"'+(i===splitExpenseLevel?" selected":"")+'>'+esc(p.label)+'</option>'; }).join("")+
+  '</select>';
 
   function scenarioTile(label, weekly, hours, sub){
     return '<div class="stat-tile">'+
@@ -2065,15 +2085,16 @@ function splitWeekHtml(){
         splitWeekCalcInput("inHomeRate","In-home rate ($/session)", inHomeRate)+
         splitWeekCalcInput("sessionPrice","Pool/aquatic rate ($/session)", aquaticRate)+
       '</div>'+
-      '<div style="max-width:220px;margin-bottom:14px">'+
-        splitWeekCalcInput("poolRate","Pool rental cost ($/hour)", f.poolRate)+
+      '<div class="grid-2" style="margin-bottom:14px">'+
+        '<div style="max-width:220px">'+splitWeekCalcInput("poolRate","Pool rental cost ($/hour)", f.poolRate)+'</div>'+
+        '<div><label class="field-label">Blanket business expenses/wk (applies to the first two options only)</label>'+expensePicker+'</div>'+
       '</div>'+
       '<div class="grid-3" style="margin-top:14px">'+
-        scenarioTile("3 in-home + 1 aquatic", aWeekly, aHours, "the split model")+
-        scenarioTile("4 aquatic days", bWeekly, bHours, "all-pool model")+
-        scenarioTile("Beach Kids (40 hrs)", cWeekly, cHours, "current job")+
+        scenarioTile("3 in-home + 1 aquatic", aWeekly, aHours, "the split model, net of expenses")+
+        scenarioTile("4 aquatic days", bWeekly, bHours, "all-pool model, net of expenses")+
+        scenarioTile("Beach Kids (40 hrs)", cWeekly, cHours, "current job, gross")+
       '</div>'+
-      '<p class="helptext" style="margin-top:12px">Both the split model and all-aquatic show the same hours/week on purpose — this simplified version doesn\'t yet credit pool sessions for bundling multiple kids into one time block. Doesn’t include taxes, mileage $ cost, insurance, or ramp-up time — this is a quick what-if, not a forecast.</p>'+
+      '<p class="helptext" style="margin-top:12px">Both business scenarios are shown net of the blanket expense picked above — a semi-real number, not a full forecast. Beach Kids is left as gross pay since it\'s a job, not a business, with no comparable expenses to deduct. Doesn’t include taxes, mileage $ cost, or ramp-up time.</p>'+
     '</div>'
   );
 }
@@ -2403,6 +2424,11 @@ content.addEventListener("change", function(e){
   // release a possibly-stuck guard here too, same reasoning as the click
   // listener above.
   if(!isGuardedField(t) || t.tagName==="SELECT") typingGuard = false;
+  if(t.matches('[data-action="splitExpenseLevel"]')){
+    splitExpenseLevel = parseInt(t.value,10) || 0;
+    renderView();
+    return;
+  }
   if(t.matches('[data-action="toggleTask"]')){
     var n = parseInt(t.getAttribute("data-week"),10), idx = parseInt(t.getAttribute("data-idx"),10);
     var checked = t.checked;
