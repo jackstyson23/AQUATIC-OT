@@ -473,7 +473,7 @@ var FIN_DEFAULTS = {
   sessionsPerFriday:3, daysPerWeek:1, sessionPrice:160, fridaysPerMonth:4, evalsPerMonth:1, evalPrice:250,
   poolRate:45, poolHours:4, processingPct:3.0, insurance:45, software:35, supplies:25,
   miles:24, mileageRate:0.67, adminHours:2, driveHours:0.5, taxPct:28, beachKidsComp:92000,
-  inHomeRate:160, poolCostPerDay:180
+  inHomeRate:160
 };
 // sessionsPerFriday and daysPerWeek are rendered as their own segmented
 // toggles (see viewFinancial) rather than plain number inputs, so they're
@@ -2021,46 +2021,56 @@ function splitWeekHtml(){
   var f = state.financial || FIN_DEFAULTS;
   var perDay = f.sessionsPerFriday || 3;
   var inHomeRate = f.inHomeRate;
-  var poolRate = f.sessionPrice;
-  var poolCost = f.poolCostPerDay;
+  var aquaticRate = f.sessionPrice;
+  var poolHourlyCost = f.poolRate * f.poolHours;
   var beachKidsWeekly = (f.beachKidsComp||0) / 52;
+  var YEARS_WEEKS = 48;
 
   // Scenario A: 3 in-home days + 1 aquatic day (the split model)
   var aInHome = 3 * perDay * inHomeRate;
-  var aAquatic = (perDay * poolRate) - poolCost;
+  var aAquatic = (perDay * aquaticRate) - poolHourlyCost;
   var aWeekly = aInHome + aAquatic;
   var aHours = 3*4 + 5; // ~4hrs/in-home day, ~5hrs for the pool day (incl. the booked block)
 
   // Scenario B: 4 aquatic days, no in-home
-  var bWeekly = 4 * ((perDay * poolRate) - poolCost);
+  var bWeekly = 4 * ((perDay * aquaticRate) - poolHourlyCost);
   var bHours = 4*5;
 
   // Scenario C: Beach Kids, 40 hrs
   var cWeekly = beachKidsWeekly;
   var cHours = 40;
 
+  var sessionsPicker = [1,2,3,4,5,6].map(function(n){
+    return '<button data-action="sessionsPicker" data-value="'+n+'" class="'+(perDay===n?"active":"")+'">'+n+'</button>';
+  }).join("");
+
   function scenarioTile(label, weekly, hours, sub){
     return '<div class="stat-tile">'+
       '<div class="stat-label">'+esc(label)+'</div>'+
       '<div class="stat-value tnum">'+money(weekly)+'<span style="font-size:12px;color:var(--text-muted);font-weight:500">/wk</span></div>'+
+      '<div class="stat-note tnum">'+money(weekly*YEARS_WEEKS)+'/yr <span style="opacity:.7">(est., '+YEARS_WEEKS+' wks worked)</span></div>'+
       '<div class="stat-note">~'+hours+' hrs/week'+(sub?' · '+sub:'')+'</div>'+
     '</div>';
   }
 
   return legalCollapseCard("splitWeek","2","Sample week — live calculator","Compare 3 in-home + 1 aquatic, vs. 4 aquatic days, vs. Beach Kids — change the numbers below and it recalculates.",'',
     '<div class="prose" style="margin-top:10px">'+
-      '<p class="helptext">Assumes '+perDay+' sessions/day (same setting as the Financial Forecast tab) and a full schedule — the hard part, covered in the next card. Only the pool/aquatic rate is shared with Financial Forecast; in-home rate and pool rental cost below are new, calculator-only fields.</p>'+
+      '<p class="helptext">Assumes a full schedule — the hard part, covered in the next card. Pool/aquatic rate and pool rate/hours are shared with the Financial Forecast tab; in-home rate is a new, calculator-only field.</p>'+
       '<div class="grid-3" style="margin:14px 0">'+
+        '<div><label class="field-label">Sessions (kids) / day</label><div class="segmented">'+sessionsPicker+'</div></div>'+
         splitWeekCalcInput("inHomeRate","In-home rate ($/session)", inHomeRate)+
-        splitWeekCalcInput("sessionPrice","Pool/aquatic rate ($/session)", poolRate)+
-        splitWeekCalcInput("poolCostPerDay","Pool rental cost ($/day)", poolCost)+
+        splitWeekCalcInput("sessionPrice","Pool/aquatic rate ($/session)", aquaticRate)+
+      '</div>'+
+      '<div class="grid-2" style="margin-bottom:14px">'+
+        splitWeekCalcInput("poolRate","Pool rental cost ($/hour)", f.poolRate)+
+        splitWeekCalcInput("poolHours","Pool hours booked / day", f.poolHours)+
       '</div>'+
       '<div class="grid-3" style="margin-top:14px">'+
         scenarioTile("3 in-home + 1 aquatic", aWeekly, aHours, "the split model")+
         scenarioTile("4 aquatic days", bWeekly, bHours, "all-pool model")+
         scenarioTile("Beach Kids (40 hrs)", cWeekly, cHours, "current job")+
       '</div>'+
-      '<p class="helptext" style="margin-top:12px">Doesn’t include taxes, mileage, insurance, or ramp-up time — this is a quick what-if, not a forecast. <code>pool rental cost</code> here is a flat $/day figure (simpler than the Financial Forecast tab\'s $/hr × hours version) — edit either place, they\'re stored separately.</p>'+
+      '<p class="helptext" style="margin-top:12px">Doesn’t include taxes, mileage, insurance, or ramp-up time — this is a quick what-if, not a forecast.</p>'+
     '</div>'
   );
 }
@@ -2101,11 +2111,13 @@ function splitStepsHtml(){
 
   var f = state.financial || FIN_DEFAULTS;
   var perDay = f.sessionsPerFriday || 3;
+  var poolHourlyCost = f.poolRate * f.poolHours;
   var bkHalfWeekly = ((f.beachKidsComp||0) / 52) / 2;
   var monIncome = perDay * f.inHomeRate;
-  var friNet = (perDay * f.sessionPrice) - f.poolCostPerDay;
+  var friNet = (perDay * f.sessionPrice) - poolHourlyCost;
   var blendedWeekly = bkHalfWeekly + monIncome + friNet;
   var fullBkWeekly = (f.beachKidsComp||0) / 52;
+  var YEARS_WEEKS = 48;
 
   return legalCollapseCard("splitSteps","5","Steps to try this","An honest first move, not a commitment to the whole model yet.",badge,
     '<div class="prose" style="margin-top:10px">'+
@@ -2118,6 +2130,7 @@ function splitStepsHtml(){
           statLine("Friday — aquatic, net of pool cost (est.)", money(friNet,true))+
           '<div style="border-top:1px solid var(--border-soft);margin:4px 0"></div>'+
           statLine("Estimated blended weekly total", money(blendedWeekly,true))+
+          statLine("→ estimated yearly ("+YEARS_WEEKS+" wks worked)", money(blendedWeekly*YEARS_WEEKS))+
           statLine("vs. current Beach Kids full-time (40 hrs)", money(fullBkWeekly,true))+
         '</div>'+
         '<p class="helptext" style="margin-top:10px">Uses the same inputs as the calculator above. The big unknown is whether Beach Kids actually offers a 2-day/week arrangement — that\'s the real first conversation, not a guarantee.</p>'+
